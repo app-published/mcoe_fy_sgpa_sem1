@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semester I SGPA Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      font-family: Arial, "Segoe UI", sans-serif;
+      color: #263238;
+      background: #eef2f7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f7f9fc, #eaf0f8);
+    }
+
+    .topbar {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      background: #ffffff;
+      border-bottom: 1px solid #dfe3e8;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      color: #3f4d68;
+      font-size: 22px;
+    }
+
+    .topbar a {
+      color: #3f4d68;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    main {
+      max-width: 1160px;
+      margin: 24px auto;
+      padding: 0 20px 32px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #dfe3e8;
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 14px rgba(63, 77, 104, 0.07);
+    }
+
+    .summary-card span {
+      display: block;
+      color: #77839a;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .summary-card strong {
+      color: #263238;
+      font-size: 28px;
+    }
+
+    .table-card {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #dfe3e8;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(63, 77, 104, 0.07);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      min-width: 1050px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e8ecf1;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #f7f9fc;
+      color: #52617a;
+      font-size: 13px;
+    }
+
+    td:first-child, th:first-child {
+      width: 26%;
+      text-align: left;
+      padding-left: 14px;
+    }
+
+    td:nth-child(2), th:nth-child(2) { width: 12%; }
+    td:nth-child(3), th:nth-child(3) { width: 9%; }
+
+    input[type="number"] {
+      width: 72px;
+      height: 38px;
+      border: 1px solid #ccd5e0;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: #4d70d8;
+      box-shadow: 0 0 0 3px rgba(77, 112, 216, 0.12);
+    }
+
+    input:disabled {
+      background: #f1f3f6;
+      color: #aab3c0;
+    }
+
+    .total, .grade, .points {
+      font-weight: 700;
+    }
+
+    .grade {
+      color: #2f6f54;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 16px;
+    }
+
+    button {
+      height: 42px;
+      border: 0;
+      border-radius: 7px;
+      padding: 0 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .calculate {
+      background: #4059a9;
+      color: #ffffff;
+    }
+
+    .reset {
+      background: #edf1f7;
+      color: #52617a;
+    }
+
+    .download {
+      background: #2f6f54;
+      color: #ffffff;
+    }
+
+    .pdf-download {
+      background: #4059a9;
+      color: #ffffff;
+    }
+
+    .jpg-download {
+      background: #a85b32;
+      color: #ffffff;
+    }
+
+    .note {
+      margin: 12px 16px 0;
+      color: #7a8496;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Semester-I SGPA Calculator</h1>
+    <a href="subject-table.html">Semester 5 Table</a>
+  </header>
+
+  <main>
+    <section class="summary" aria-label="SGPA summary">
+      <div class="summary-card"><span>Total Credits</span><strong id="totalCredits">20</strong></div>
+      <div class="summary-card"><span>SGPA</span><strong id="sgpa">-</strong></div>
+      <div class="summary-card"><span>Percentage</span><strong id="percentage">-</strong></div>
+    </section>
+
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Course Title</th>
+            <th>Type</th>
+            <th>Credits</th>
+            <th>CIE 1<br><small>max 20</small></th>
+            <th>CIE 2<br><small>max 20</small></th>
+            <th>SEE<br><small>max 30</small></th>
+            <th>TW<br><small>max 50/25</small></th>
+            <th>PR<br><small>max 50</small></th>
+            <th>OR<br><small>max 50</small></th>
+            <th>Obtained</th>
+            <th>Out of</th>
+            <th>Grade</th>
+            <th>Points</th>
+          </tr>
+        </thead>
+        <tbody id="subjectRows"></tbody>
+      </table>
+      <p class="note">Enter only the components applicable to each course. CIE 1 and CIE 2 accept 20 marks each; each score is converted to 10 marks, giving a combined CIE of 20. The calculator normalizes the obtained marks to 100 and applies the following grade scheme: O 90 or above (10), A+ 80 or above (9), A 70 or above (8), B+ 60 or above (7), B 50 or above (6), C 45 or above (5), P 40 or above (4), F below 40 (0).</p>
+      <div class="actions">
+        <button type="button" class="reset" id="resetBtn">Reset</button>
+        <button type="button" class="pdf-download" id="downloadPdfBtn">Download PDF</button>
+        <button type="button" class="jpg-download" id="downloadJpgBtn">Download JPG</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const subjects = [
+      { code: "26BSC03101", title: "Engineering Mathematics-I", type: "TH", credits: 2, cie: 20, see: 30 },
+      { code: "26BSC03101", title: "Engineering Mathematics-I", type: "TU", credits: 2, tw: 50 },
+      { code: "26BSC03152", title: "Engineering Chemistry", type: "TH", credits: 2, cie: 20, see: 30 },
+      { code: "26BSC03152", title: "Engineering Chemistry", type: "PR", credits: 1, tw: 25 },
+      { code: "26ESC09101", title: "Basic Electrical & Electronics Engineering / Programming for Problem Solving", type: "TH", credits: 2, cie: 20, see: 30 },
+      { code: "26ESC09101", title: "Basic Electrical & Electronics Engineering / Programming for Problem Solving", type: "PR", credits: 1, tw: 25 },
+      { code: "26ESC09103", title: "Object Oriented Programming / Digital Electronics & Logic Design", type: "TH", credits: 2, cie: 20, see: 30 },
+      { code: "26ESC09103", title: "Object Oriented Programming / Digital Electronics & Logic Design", type: "PR", credits: 1, tw: 25 },
+      { code: "26PCC01103", title: "Fundamentals of Data Structure", type: "TH", credits: 1, cie: 20, see: 30 },
+      { code: "26VSC05101", title: "Design Thinking and Idea Lab / Manufacturing Practice Workshop", type: "PR", credits: 1, tw: 50 },
+      { code: "26VSC05102", title: "Python Programming-I", type: "PR", credits: 1, tw: 50 },
+      { code: "26IKS04101", title: "Indian Knowledge System / Professional Communication Skills", type: "TH", credits: 2, tw: 50 },
+      { code: "26CCC06101", title: "Co-Curricular Course-I/II", type: "PR", credits: 2, tw: 50 }
+    ];
+
+    const rows = document.getElementById("subjectRows");
+
+    subjects.forEach((subject, index) => {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td title="${subject.code}"><strong>${subject.title}</strong><br><small>${subject.code}</small></td>
+        <td><strong>${subject.type}</strong></td>
+        <td>${subject.credits}</td>
+        ${componentInput("cie1", subject.cie)}
+        ${componentInput("cie2", subject.cie)}
+        ${componentInput("see", subject.see)}
+        ${componentInput("tw", subject.tw)}
+        ${componentInput("pr", subject.pr)}
+        ${componentInput("or", subject.or)}
+        <td class="total">-</td>
+        <td class="row-max">-</td>
+        <td class="grade">-</td>
+        <td class="points">-</td>
+      `;
+      row.dataset.index = index;
+      row.dataset.credits = subject.credits;
+      const cieMax = subject.cie ? 20 : 0;
+      const rowMax = [cieMax, subject.see, subject.tw, subject.pr, subject.or]
+        .filter(Boolean)
+        .reduce((sum, max) => sum + max, 0);
+      row.dataset.max = rowMax;
+      row.querySelector(".row-max").textContent = rowMax;
+      rows.appendChild(row);
+    });
+
+    function componentInput(type, max) {
+      if (!max) return '<td><input type="number" min="0" disabled aria-label="Not applicable"></td>';
+      return `<td><input type="number" min="0" max="${max}" step="1" data-component="${type}" data-max="${max}" aria-label="${type.toUpperCase()} maximum ${max}"></td>`;
+    }
+
+    function getGrade(normalized) {
+      if (normalized >= 90) return ["O", 10];
+      if (normalized >= 80) return ["A+", 9];
+      if (normalized >= 70) return ["A", 8];
+      if (normalized >= 60) return ["B+", 7];
+      if (normalized >= 50) return ["B", 6];
+      if (normalized >= 45) return ["C", 5];
+      if (normalized >= 40) return ["P", 4];
+      return ["F", 0];
+    }
+
+    function calculate() {
+      let weightedPoints = 0;
+      let totalCredits = 0;
+      let invalid = false;
+
+      [...rows.querySelectorAll("tr")].forEach(row => {
+        const inputs = [...row.querySelectorAll("input:not(:disabled)")];
+        let obtained = 0;
+        let applicableMax = 0;
+        let hasCie = false;
+
+        inputs.forEach(input => {
+          const value = input.value === "" ? 0 : Number(input.value);
+          const max = Number(input.dataset.max);
+          if (value < 0 || value > max) {
+            input.style.borderColor = "#c62828";
+            invalid = true;
+          } else {
+            input.style.borderColor = "";
+          }
+
+          if (input.dataset.component === "cie1" || input.dataset.component === "cie2") {
+            obtained += (value / max) * 10;
+            hasCie = true;
+          } else {
+            obtained += value;
+            applicableMax += max;
+          }
+        });
+
+        if (hasCie) applicableMax += 20;
+
+        const credits = Number(row.dataset.credits);
+        const normalized = applicableMax ? (obtained / applicableMax) * 100 : 0;
+        const [grade, points] = getGrade(normalized);
+
+        row.querySelector(".total").textContent = Number.isInteger(obtained) ? obtained : obtained.toFixed(2);
+        row.querySelector(".grade").textContent = grade;
+        row.querySelector(".points").textContent = points;
+        weightedPoints += points * credits;
+        totalCredits += credits;
+      });
+
+      if (invalid) {
+        document.getElementById("sgpa").textContent = "Check marks";
+        document.getElementById("percentage").textContent = "-";
+        return;
+      }
+
+      const sgpa = weightedPoints / totalCredits;
+      document.getElementById("sgpa").textContent = sgpa.toFixed(2);
+      document.getElementById("percentage").textContent = ((sgpa - 0.75) * 10).toFixed(2) + "%";
+    }
+
+    document.querySelectorAll("input:not(:disabled)").forEach(input => {
+      input.addEventListener("input", calculate);
+      input.addEventListener("change", calculate);
+    });
+
+    function capturePage() {
+      return html2canvas(document.querySelector("main"), {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        onclone: clonedDocument => {
+          clonedDocument.querySelectorAll(".actions").forEach(actions => {
+            actions.style.display = "none";
+          });
+
+          const exportStyle = clonedDocument.createElement("style");
+          exportStyle.textContent = `
+            .export-mark {
+              display: inline-block;
+              min-width: 30px;
+              color: #263238;
+              font-weight: 700;
+              text-align: center;
+            }
+          `;
+          clonedDocument.head.appendChild(exportStyle);
+
+          clonedDocument.querySelectorAll("input").forEach(input => {
+            const value = input.disabled ? "-" : (input.value || "-");
+            const mark = clonedDocument.createElement("span");
+            mark.className = "export-mark";
+            mark.textContent = value;
+            input.replaceWith(mark);
+          });
+        }
+      });
+    }
+
+    document.getElementById("downloadPdfBtn").addEventListener("click", async () => {
+      if (typeof html2canvas === "undefined" || typeof jspdf === "undefined") {
+        alert("PDF export libraries could not be loaded. Check your internet connection.");
+        return;
+      }
+
+      const button = document.getElementById("downloadPdfBtn");
+      button.disabled = true;
+      button.textContent = "Preparing PDF...";
+
+      try {
+        const canvas = await capturePage();
+        const imageData = canvas.toDataURL("image/jpeg", 0.95);
+        const { jsPDF } = jspdf;
+        const pdf = new jsPDF("p", "mm", "a4");
+        const pageWidth = pdf.internal.pageSize.getWidth();
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        const imageWidth = pageWidth - 20;
+        const imageHeight = canvas.height * imageWidth / canvas.width;
+        let heightLeft = imageHeight;
+        let position = 10;
+
+        pdf.addImage(imageData, "JPEG", 10, position, imageWidth, imageHeight);
+        heightLeft -= pageHeight - 20;
+
+        while (heightLeft > 0) {
+          position = heightLeft - imageHeight + 10;
+          pdf.addPage();
+          pdf.addImage(imageData, "JPEG", 10, position, imageWidth, imageHeight);
+          heightLeft -= pageHeight - 20;
+        }
+
+        pdf.save("semester-I-sgpa-filled-details.pdf");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Download PDF";
+      }
+    });
+
+    document.getElementById("downloadJpgBtn").addEventListener("click", async () => {
+      if (typeof html2canvas === "undefined") {
+        alert("JPG export library could not be loaded. Check your internet connection.");
+        return;
+      }
+
+      const button = document.getElementById("downloadJpgBtn");
+      button.disabled = true;
+      button.textContent = "Preparing JPG...";
+
+      try {
+        const canvas = await capturePage();
+        const link = document.createElement("a");
+        link.download = "semester-I-sgpa-filled-details.jpg";
+        link.href = canvas.toDataURL("image/jpeg", 0.95);
+        link.click();
+      } finally {
+        button.disabled = false;
+        button.textContent = "Download JPG";
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.querySelectorAll("input:not(:disabled)").forEach(input => {
+        input.value = "";
+        input.style.borderColor = "";
+      });
+      document.querySelectorAll(".total, .grade, .points").forEach(cell => cell.textContent = "-");
+      document.getElementById("sgpa").textContent = "-";
+      document.getElementById("percentage").textContent = "-";
+    });
+  </script>
+</body>
+</html>
